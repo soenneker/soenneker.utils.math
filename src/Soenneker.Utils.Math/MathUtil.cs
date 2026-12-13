@@ -113,7 +113,7 @@ public static class MathUtil
     /// <param name="values">A read-only span containing the decimal values for which to compute the mean.</param>
     /// <returns>The arithmetic mean of the values in the sequence. Returns 0 if the sequence is empty.</returns>
     [Pure]
-    public static decimal GetMean(ReadOnlySpan<decimal> values)
+    public static decimal GetMean(params ReadOnlySpan<decimal> values)
     {
         int len = values.Length;
         if (len == 0)
