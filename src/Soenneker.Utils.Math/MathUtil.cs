@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Soenneker.Utils.Math;
 
@@ -59,11 +60,29 @@ public static class MathUtil
         var sumValueTimesWeight = 0m;
         var sumWeights = 0m;
 
-        for (var i = 0; i < count; i++)
+        ReadOnlySpan<(decimal, decimal)> pairs = valueWeights switch
         {
-            (decimal value, decimal weight) = valueWeights[i];
-            sumValueTimesWeight += value * weight;
-            sumWeights += weight;
+            (decimal, decimal)[] array => array,
+            List<(decimal, decimal)> list when list.GetType() == typeof(List<(decimal, decimal)>) => CollectionsMarshal.AsSpan(list),
+            _ => default
+        };
+
+        if (!pairs.IsEmpty)
+        {
+            foreach ((decimal value, decimal weight) in pairs)
+            {
+                sumValueTimesWeight += value * weight;
+                sumWeights += weight;
+            }
+        }
+        else
+        {
+            for (var i = 0; i < count; i++)
+            {
+                (decimal value, decimal weight) = valueWeights[i];
+                sumValueTimesWeight += value * weight;
+                sumWeights += weight;
+            }
         }
 
         decimal weightedAverage = sumValueTimesWeight / sumWeights;
