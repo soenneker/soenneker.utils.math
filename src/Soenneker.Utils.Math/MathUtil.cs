@@ -102,21 +102,46 @@ public static class MathUtil
         if (valueWeights is null)
             throw new ArgumentNullException(nameof(valueWeights));
 
-        int count = valueWeights.Count;
+        ReadOnlySpan<Tuple<decimal, decimal>> pairs;
+        int count;
+        if (valueWeights.GetType() == typeof(Tuple<decimal, decimal>[]))
+        {
+            pairs = (Tuple<decimal, decimal>[])valueWeights;
+            count = pairs.Length;
+        }
+        else if (valueWeights.GetType() == typeof(List<Tuple<decimal, decimal>>))
+        {
+            pairs = CollectionsMarshal.AsSpan((List<Tuple<decimal, decimal>>)valueWeights);
+            count = pairs.Length;
+        }
+        else
+        {
+            pairs = default;
+            count = valueWeights.Count;
+        }
+
         if (count == 0)
             return 0m;
 
         var sumValueTimesWeight = 0m;
         var sumWeights = 0m;
 
-        for (var i = 0; i < count; i++)
+        if (!pairs.IsEmpty)
         {
-            Tuple<decimal, decimal> t = valueWeights[i];
-            decimal value = t.Item1;
-            decimal weight = t.Item2;
-
-            sumValueTimesWeight += value * weight;
-            sumWeights += weight;
+            foreach (Tuple<decimal, decimal> pair in pairs)
+            {
+                sumValueTimesWeight += pair.Item1 * pair.Item2;
+                sumWeights += pair.Item2;
+            }
+        }
+        else
+        {
+            for (var i = 0; i < count; i++)
+            {
+                Tuple<decimal, decimal> pair = valueWeights[i];
+                sumValueTimesWeight += pair.Item1 * pair.Item2;
+                sumWeights += pair.Item2;
+            }
         }
 
         decimal weightedAverage = sumValueTimesWeight / sumWeights;

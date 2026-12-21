@@ -63,5 +63,19 @@ public class MathUtilTests : UnitTest
 
         result.Should().Be(expected);
     }
-}
 
+    [Test]
+    public void ReferenceTupleMeansPreserveScaleAndRoundingAcrossCollections()
+    {
+        Tuple<decimal, decimal>[] pairs = [Tuple.Create(-1.25m, 0.50m), Tuple.Create(3.00m, 1.50m)];
+        var list = new List<Tuple<decimal, decimal>>(pairs);
+        var wrapper = Array.AsReadOnly(pairs);
+        decimal expected = MathUtil.GetWeightedMean(wrapper);
+
+        expected.Should().Be(1.9375m);
+        decimal.GetBits(MathUtil.GetWeightedMean(pairs)).Should().Equal(decimal.GetBits(expected));
+        decimal.GetBits(MathUtil.GetWeightedMean(list)).Should().Equal(decimal.GetBits(expected));
+        MathUtil.GetWeightedMean(list, 2).Should().Be(1.94m);
+        MathUtil.GetWeightedMean(Array.Empty<Tuple<decimal, decimal>>()).Should().Be(0m);
+    }
+}
